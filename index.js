@@ -1,8 +1,15 @@
 /* Fortuna 0.1: self-contained manual dice companion. No network or chat hooks. */
 (() => {
 'use strict';
-const themes = {ember:'Ember Manuscript',rail:'Midnight Railway',love:'The Love Club',rapture:'Neo-Rapture',blood:'Blood Moon',minimal:'Minimal'};
-const modes = {free:'Free roll',fate:'Fate',rail:'Midnight Railway',oracle:'Oracle',skill:'Skill check',custom:'Custom table'};
+const themes = {ember:'Ember Manuscript',rail:'Midnight Railway',love:'The Love Club',rapture:'Neo-Rapture',blood:'Blood Moon',studio:'Velvet Broadcast',minimal:'Minimal'};
+const modes = {free:'Free roll',fate:'Fate',rail:'Midnight Railway',oracle:'Oracle',guesser:'Guesser inspection',skill:'Skill check',custom:'Custom table'};
+const inspections = {
+ aura: { label: 'Mana resonance', stat: 'INT', modifier: 3 },
+ texture: { label: 'Texture grip', stat: 'DEX', modifier: 1 },
+ taste: { label: 'Chemical taste', stat: 'CON', modifier: 0 },
+ gauge: { label: 'Throat gauge', stat: 'CON', modifier: 0 },
+ pressure: { label: 'Lap pressure', stat: 'CHA', modifier: -1 },
+};
 const routes = ['Velvet','Masquerade','Infernal','Mirror','Sovereign','Obsidian','Reverie','Sensory','Aberrant','Fae','Synthetic','Siren','Oasis','Carnival','Forbidden','Colossus','Phantom','Celestial','Metamorphosis','Wildcard','Horde','Cinder','Glacial','Verdant','Brine','Clockwork','Paper','Gastral','Lunar','Tempest','Mycelial','Draconic','Nocturne','Rust','Prism','Sepulchral','Bureaucratic','Umbra','Porcelain','Municipal Goose'];
 const carriages=['Reception / dining','Residential / market','Garden / observation','Archive / workshop','Restricted / service','Frontier / transfer'];
 const encounters=['Invitation','Dispute','Trade or discovery','Deception or theft','Supernatural hazard','Hostile NPC encounter'];
@@ -16,20 +23,28 @@ function die(n) { // rejection sampling: uniform for any supported face count
  return a[0]%n+1;
 }
 const option = (x,y) => `<option value="${esc(x)}">${esc(y)}</option>`;
-function settings() {return {theme:'ember',mode:'free',sides:20,count:1,modifier:0,dc:12,railType:'roulette',table:'A stranger arrives\nAn unexpected opportunity\nA minor complication\nA useful discovery\nAn unsettling coincidence\nAn unexpected obstacle',speed:900};}
-function normalize(x) { const d=settings(); if(!x||typeof x!=='object')return d; return {theme:Object.hasOwn(themes,x.theme)?x.theme:d.theme,mode:Object.hasOwn(modes,x.mode)?x.mode:d.mode,sides:[4,6,8,10,12,20,40,100].includes(+x.sides)?+x.sides:20,count:int(x.count,1,10,1),modifier:int(x.modifier,-100,100,0),dc:int(x.dc,1,120,12),railType:['mystery','roulette','carriage','encounter','transfer'].includes(x.railType)?x.railType:'roulette',table:typeof x.table==='string'?x.table.slice(0,20000):d.table,speed:[0,500,900,1500].includes(+x.speed)?+x.speed:900};}
+function settings() {return {theme:'ember',mode:'free',sides:20,count:1,modifier:0,dc:12,inspection:'aura',railType:'roulette',table:'A stranger arrives\nAn unexpected opportunity\nA minor complication\nA useful discovery\nAn unsettling coincidence\nAn unexpected obstacle',speed:900};}
+function normalize(x) { const d=settings(); if(!x||typeof x!=='object')return d; return {theme:Object.hasOwn(themes,x.theme)?x.theme:d.theme,mode:Object.hasOwn(modes,x.mode)?x.mode:d.mode,sides:[4,6,8,10,12,20,40,100].includes(+x.sides)?+x.sides:20,count:int(x.count,1,10,1),modifier:int(x.modifier,-100,100,0),dc:int(x.dc,1,120,12),inspection:Object.hasOwn(inspections,x.inspection)?x.inspection:d.inspection,railType:['mystery','roulette','carriage','encounter','transfer'].includes(x.railType)?x.inspection:'aura',railType:'roulette',table:typeof x.table==='string'?x.table.slice(0,20000):d.table,speed:[0,500,900,1500].includes(+x.speed)?+x.speed:900};}
 // No settings restoration or card-dependent selection: each page starts at default.
 let state=settings(), last=null, busy=false, timer=null, flip=null;
-const symbols={ember:'☀',rail:'✦',love:'♡',rapture:'◇',blood:'☾',minimal:'·'};
+const symbols={studio:'✦',ember:'☀',rail:'✦',love:'♡',rapture:'◇',blood:'☾',minimal:'·'};
 const faces=`<svg viewBox="0 0 160 160" aria-hidden="true"><g class="ft-orbit"><circle cx="80" cy="80" r="76"/><circle cx="80" cy="80" r="68" stroke-dasharray="1 6"/><path d="M80 2v10M80 148v10M2 80h10M148 80h10"/></g><g class="ft-poly"><path class="ft-die-body" d="M80 15 136 48 136 112 80 145 24 112 24 48Z"/><path class="ft-facet" d="M80 15 44 54 116 54Z M44 54 116 54 80 126Z M24 48 44 54 24 112 80 126 136 112 116 54 136 48 M80 126V145"/><text class="ft-number" x="80" y="91" text-anchor="middle">?</text></g></svg>`;
 let root;
 function q(id){return root.querySelector(id);}
 function setStatus(s){q('.ft-status').textContent=s;}
 function reset(){last=null;q('.ft-number').textContent='?';q('.ft-result').textContent='Fortune awaits.';q('.ft-append').disabled=true;setStatus('');}
-function readControls(){state=normalize({...state,theme:q('#ft-theme').value,mode:q('#ft-mode').value,sides:q('#ft-sides').value,count:q('#ft-count').value,modifier:q('#ft-mod').value,dc:q('#ft-dc').value,railType:q('#ft-railtype').value,table:q('#ft-table').value,speed:q('#ft-speed').value});}
-function renderControls(){root.dataset.theme=state.theme;q('#ft-theme').value=state.theme;q('#ft-mode').value=state.mode;q('#ft-sides').value=state.sides;q('#ft-count').value=state.count;q('#ft-mod').value=state.modifier;q('#ft-dc').value=state.dc;q('#ft-railtype').value=state.railType;q('#ft-table').value=state.table;q('#ft-speed').value=state.speed;q('.ft-symbol').textContent=symbols[state.theme];q('.ft-subtitle').textContent=themes[state.theme];root.querySelectorAll('[data-modes]').forEach(el=>el.hidden=!el.dataset.modes.split(' ').includes(state.mode));}
+function readControls(){state=normalize({...state,theme:q('#ft-theme').value,mode:q('#ft-mode').value,sides:q('#ft-sides').value,count:q('#ft-count').value,modifier:q('#ft-mod').value,dc:q('#ft-dc').value,inspection:q('#ft-inspection').value,railType:q('#ft-railtype').value,table:q('#ft-table').value,speed:q('#ft-speed').value});}
+function renderControls(){root.dataset.theme=state.theme;q('#ft-inspection').value=state.inspection;q('#ft-theme').value=state.theme;q('#ft-mode').value=state.mode;q('#ft-sides').value=state.sides;q('#ft-count').value=state.count;q('#ft-mod').value=state.modifier;q('#ft-dc').value=state.dc;q('#ft-railtype').value=state.railType;q('#ft-table').value=state.table;q('#ft-speed').value=state.speed;q('.ft-symbol').textContent=symbols[state.theme];q('.ft-subtitle').textContent=themes[state.theme];root.querySelectorAll('[data-modes]').forEach(el=>el.hidden=!el.dataset.modes.split(' ').includes(state.mode));}
 function makeResult(){let s=state, rolls=[], title='', detail='', msg=''; const add=(n)=>{const v=die(n);rolls.push(v);return v;};
  if(s.mode==='free'||s.mode==='skill'){const sides=s.mode==='skill'?20:s.sides, count=s.mode==='skill'?1:s.count; for(let i=0;i<count;i++)add(sides);const total=rolls.reduce((a,b)=>a+b,0)+s.modifier;title=s.mode==='skill'?(total>=s.dc?'Success':'Failure'):String(total);detail=`${count}D${sides}: ${rolls.join(' + ')}${s.modifier?` ${s.modifier>0?'+':'−'} ${Math.abs(s.modifier)}`:''} = ${total}${s.mode==='skill'?` · DC ${s.dc}`:''}`;msg=`(OOC: ${s.mode==='skill'?'Skill check':'Dice roll'}: ${detail}${s.mode==='skill'?`. ${title}. Use only as agreed; I write my character's actions and reactions.`:'.'})`;}
+ else if(s.mode==='guesser'){
+   const check = inspections[s.inspection];
+   const raw = add(20);
+   const total = raw + check.modifier;
+   title = total >= s.dc ? 'Clue earned' : 'Inconclusive';
+   detail = `${check.label} · D20: ${raw} ${check.modifier < 0 ? '−' : '+'} ${Math.abs(check.modifier)} = ${total} · DC ${s.dc}`;
+   msg = `(Fortuna inspection: ${detail}. ${title}. ${total >= s.dc ? 'Describe the clue through this sense.' : 'Describe what obscures the clue; the round stays open.'})`;
+ }
  else if(s.mode==='fate'){const n=add(20);title=fate(n);detail=`D20: ${n} · ${title}`;msg=`(OOC: Fate roll ${n}/20 — ${title}. Apply to external circumstances and NPCs, not my character's thoughts, dialogue or voluntary actions.)`;}
  else if(s.mode==='oracle'){const n=add(6);title=['No, and…','No','No, but…','Yes, but…','Yes','Yes, and…'][n-1];detail=`D6: ${n} · ${title}`;msg=`(OOC: Oracle roll ${n}/6: ${title}. Apply to the question I specified.)`;}
  else if(s.mode==='rail'){let parts=[];if(['mystery','roulette','transfer'].includes(s.railType)){const n=add(40);title=`The ${routes[n-1]} Line`;parts.push(`Route roll: ${n} — ${title}`);}if(['mystery','roulette','carriage','transfer'].includes(s.railType)){const n=add(6);parts.push(`Carriage roll: ${n} — ${carriages[n-1]}`);if(!title)title=carriages[n-1];}if(['roulette','encounter'].includes(s.railType)){const n=add(6);parts.push(`Encounter roll: ${n} — ${encounters[n-1]}`);if(!title)title=encounters[n-1];}detail=parts.join('\n');const kind={mystery:'Mystery Ticket',roulette:'Roulette Ticket',transfer:'Transfer Ticket',carriage:'Carriage roll',encounter:'Encounter roll'}[s.railType];msg=`(OOC: ${kind}. ${parts.join('; ')}. ${['carriage','encounter'].includes(s.railType)?'Retain current line. ':''}Use the matching railway lore; leave my character's actions and responses to me.)`;}
@@ -38,7 +53,7 @@ function makeResult(){let s=state, rolls=[], title='', detail='', msg=''; const 
 function lock(flag){busy=flag;root.querySelectorAll('select, input, textarea, .ft-roll, .ft-dice, .ft-export, .ft-import-label').forEach(e=>{if('disabled' in e)e.disabled=flag;});q('.ft-append').disabled=flag||!last;}
 function roll(){if(busy)return;readControls();let r;try{r=makeResult();}catch(e){setStatus(e.message);return;}reset();lock(true);const show=()=>{clearInterval(flip);q('.ft-dice').classList.remove('ft-rolling');last=r;q('.ft-number').textContent=r.rolls.join('·');q('.ft-result').textContent=r.title+'\n'+r.detail;lock(false);setStatus('Private until you choose to insert the result.');};const duration=matchMedia('(prefers-reduced-motion: reduce)').matches?0:state.speed;if(!duration){show();return;}q('.ft-dice').classList.add('ft-rolling');flip=setInterval(()=>{q('.ft-number').textContent='?';},75);timer=setTimeout(show,duration);}
 function append(){if(!last||busy)return;const box=document.querySelector('#send_textarea');if(!box){setStatus('Could not find the SillyTavern message composer.');return;}const prior=box.value;box.value=prior+(prior.trim()?'\n\n':'')+last.msg;box.dispatchEvent(new Event('input',{bubbles:true}));box.dispatchEvent(new Event('change',{bubbles:true}));box.focus();box.setSelectionRange(box.value.length,box.value.length);setStatus('Added to your draft. Nothing was sent.');}
-function mount(){if(document.getElementById('fortuna-root'))return;const composer=document.querySelector('#send_textarea');if(!document.body)return;root=document.createElement('div');root.id='fortuna-root';root.dataset.theme='ember';root.innerHTML=`<button type="button" class="ft-toggle" aria-label="Fortuna dice roller" title="Fortuna dice roller" aria-expanded="false" aria-controls="ft-panel"><span class="ft-symbol">☀</span> <span>Fortuna</span> <span class="ft-chevron">⌃</span></button><section id="ft-panel" hidden aria-label="Fortuna dice roller"><header class="ft-header"><span class="ft-mark">✦</span><div><strong>FORTUNA</strong><small class="ft-subtitle">Ember Manuscript</small></div><button type="button" class="ft-close" aria-label="Close Fortuna">×</button></header><div class="ft-controls"><label>Game mode<select id="ft-mode">${Object.entries(modes).map(([k,v])=>option(k,v)).join('')}</select></label><label data-modes="free">Dice<select id="ft-sides">${[4,6,8,10,12,20,40,100].map(n=>option(n,'D'+n)).join('')}</select></label><label data-modes="free">Quantity<input id="ft-count" type="number" min="1" max="10" value="1"></label><label data-modes="free skill">Modifier<input id="ft-mod" type="number" min="-100" max="100" value="0"></label><label data-modes="skill">Difficulty<input id="ft-dc" type="number" min="1" max="120" value="12"></label><label data-modes="rail" class="ft-wide">Service<select id="ft-railtype">${Object.entries({mystery:'Mystery ticket',roulette:'Roulette ticket',carriage:'New carriage',encounter:'New encounter',transfer:'Transfer'}).map(([k,v])=>option(k,v)).join('')}</select></label><label data-modes="custom" class="ft-wide">One equally likely outcome per line<textarea id="ft-table" rows="5" maxlength="20000"></textarea></label></div><button class="ft-dice" type="button" aria-label="Roll dice">${faces}</button><div class="ft-result" aria-live="polite">Fortune awaits.</div><button class="ft-roll" type="button">Cast the dice</button><button class="ft-append" type="button" disabled>Insert result into draft</button><div class="ft-status" role="status"></div><details class="ft-options"><summary>Options &amp; presets</summary><label>Visual theme<select id="ft-theme">${Object.entries(themes).map(([k,v])=>option(k,v)).join('')}</select></label><label>Animation<select id="ft-speed"><option value="0">Off</option><option value="500">Quick</option><option value="900">Normal</option><option value="1500">Dramatic</option></select></label><div class="ft-actions"><button class="ft-export" type="button">Export preset</button><label class="ft-import-label">Import preset<input type="file" accept=".json,application/json" class="ft-import"></label></div><small>Manual selection only. No changes to Sola or your card. Rolls are private unless inserted.</small></details></section>`;
+function mount(){if(document.getElementById('fortuna-root'))return;const composer=document.querySelector('#send_textarea');if(!document.body)return;root=document.createElement('div');root.id='fortuna-root';root.dataset.theme='ember';root.innerHTML=`<button type="button" class="ft-toggle" aria-label="Fortuna dice roller" title="Fortuna dice roller" aria-expanded="false" aria-controls="ft-panel"><span class="ft-symbol">☀</span> <span>Fortuna</span> <span class="ft-chevron">⌃</span></button><section id="ft-panel" hidden aria-label="Fortuna dice roller"><header class="ft-header"><span class="ft-mark">✦</span><div><strong>FORTUNA</strong><small class="ft-subtitle">Ember Manuscript</small></div><button type="button" class="ft-close" aria-label="Close Fortuna">×</button></header><div class="ft-controls"><label>Game mode<select id="ft-mode">${Object.entries(modes).map(([k,v])=>option(k,v)).join('')}</select></label><label data-modes="free">Dice<select id="ft-sides">${[4,6,8,10,12,20,40,100].map(n=>option(n,'D'+n)).join('')}</select></label><label data-modes="free">Quantity<input id="ft-count" type="number" min="1" max="10" value="1"></label><label data-modes="free skill">Modifier<input id="ft-mod" type="number" min="-100" max="100" value="0"></label><label data-modes="guesser" class="ft-wide">Inspection<select id="ft-inspection">${Object.entries(inspections).map(([id, check]) => option(id, check.label + " · " + check.stat + " " + (check.modifier >= 0 ? "+" : "") + check.modifier)).join("")}</select></label><label data-modes="skill guesser">Difficulty<input id="ft-dc" type="number" min="1" max="120" value="12"></label><label data-modes="rail" class="ft-wide">Service<select id="ft-railtype">${Object.entries({mystery:'Mystery ticket',roulette:'Roulette ticket',carriage:'New carriage',encounter:'New encounter',transfer:'Transfer'}).map(([k,v])=>option(k,v)).join('')}</select></label><label data-modes="custom" class="ft-wide">One equally likely outcome per line<textarea id="ft-table" rows="5" maxlength="20000"></textarea></label></div><button class="ft-dice" type="button" aria-label="Roll dice">${faces}</button><div class="ft-result" aria-live="polite">Fortune awaits.</div><button class="ft-roll" type="button">Cast the dice</button><button class="ft-append" type="button" disabled>Insert result into draft</button><div class="ft-status" role="status"></div><details class="ft-options"><summary>Options &amp; presets</summary><label>Visual theme<select id="ft-theme">${Object.entries(themes).map(([k,v])=>option(k,v)).join('')}</select></label><label>Animation<select id="ft-speed"><option value="0">Off</option><option value="500">Quick</option><option value="900">Normal</option><option value="1500">Dramatic</option></select></label><div class="ft-actions"><button class="ft-export" type="button">Export preset</button><label class="ft-import-label">Import preset<input type="file" accept=".json,application/json" class="ft-import"></label></div><small>Manual selection only. No changes to Sola or your card. Rolls are private unless inserted.</small></details></section>`;
  // Mounted on body, avoiding chat layout and custom theme DOM assumptions. Dock position follows composer.
  document.body.append(root);
  const sheet = document.createElement('dialog');
@@ -54,6 +69,7 @@ function mount(){if(document.getElementById('fortuna-root'))return;const compose
  }
 
  sheet.addEventListener('close', () => {
+   if (sheet.open) return;
    document.body.append(root);
    toggle(false);
  });
@@ -61,11 +77,12 @@ function mount(){if(document.getElementById('fortuna-root'))return;const compose
  function addMenuEntry() {
    const menu = document.getElementById('extensionsMenu');
    if (!menu || menu.querySelector('#fortuna-menu-entry')) return;
-   const entry = document.createElement('button');
-   entry.type = 'button';
+   const entry = document.createElement('div');
+   entry.setAttribute('role', 'button');
+   entry.tabIndex = 0;
    entry.id = 'fortuna-menu-entry';
    entry.className = 'list-group-item flex-container flexGap5';
-   entry.innerHTML = '<span class="fa-fw fa-solid fa-dice-d20 extensionsMenuExtensionButton" aria-hidden="true"></span><span>Fortuna dice roller</span>';
+   entry.innerHTML = '<div class="fa-fw fa-solid fa-dice-d20 extensionsMenuExtensionButton" aria-hidden="true"></div><span>Fortuna</span>';
    entry.addEventListener('click', () => {
      if (typeof sheet.showModal === 'function' && !sheet.open) {
        sheet.append(root);
@@ -73,6 +90,12 @@ function mount(){if(document.getElementById('fortuna-root'))return;const compose
      }
      toggle(true);
      q('.ft-close').focus();
+   });
+   entry.addEventListener('keydown', event => {
+     if (event.key === 'Enter' || event.key === ' ') {
+       event.preventDefault();
+       if (!event.repeat) entry.click();
+     }
    });
    menu.append(entry);
  }

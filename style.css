@@ -115,3 +115,13 @@
   max-height: calc(100vh - 32px);
   max-height: calc(100dvh - 32px);
 }
+
+#fortuna-root[data-theme=studio] {
+  --ft-bg: #20131e;
+  --ft-panel: #402136;
+  --ft-accent: #f3c784;
+  --ft-ink: #fff1e5;
+  --ft-muted: #dab9ce;
+  --ft-die: #944668;
+  --ft-edge: #ac805d;
+}
