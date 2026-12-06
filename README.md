@@ -1,17 +1,23 @@
-# Fortuna 0.1.4 — SillyTavern dice companion
+# Fortuna 0.1.5 — SillyTavern dice companion
 
 A local browser-side extension; no GitHub account, npm packages, server plugins, network calls, or edits to SillyTavern core files. It does not modify Sola, Ember Manuscript, characters, lorebooks, or send messages. It starts closed and uses the default Ember Manuscript/free roll selection on each full page load; choose visual theme and game mode manually. Export/import settings manually if desired.
 
+## Persona sheets
+
+Select the persona in SillyTavern, open Fortuna, and expand **Persona sheet**. Use **Read stats from current persona**, or paste your sheet, then preview the modifiers and choose **Save to this persona**. Use signed skill lines such as `Investigation: +4` and attribute lines such as `Intelligence (INT): 18 (+4)`. Prose and untrained skills without numeric modifiers are omitted. Update the saved copy by repeating the import.
+
+Choose **Guesser inspection** or **Skill check**, pick one skill or base attribute, set the DC, and roll. Advantage keeps the higher of two d20s, disadvantage keeps the lower. The result is private until inserted into the draft. Each linked sheet follows its SillyTavern persona across chats on that installation. Other personas retain their normal controls until you link a sheet. Use **Unlink sheet** to remove the selected persona's saved modifiers.
+
 ## Termux installation
 
-1. Download Fortuna_v0.1.4.zip to your Android Downloads folder. Stop the SillyTavern server with Ctrl+C in its Termux session.
+1. Download Fortuna_v0.1.5.zip to your Android Downloads folder. Stop the SillyTavern server with Ctrl+C in its Termux session.
 2. If Termux cannot access Downloads yet, run `termux-setup-storage` and approve Android's storage prompt. Run `pkg install unzip` if unzip is missing.
 3. Assuming your ST checkout is `~/SillyTavern` and your user handle is `default-user`, run:
 
 ```sh
 cd ~/SillyTavern
 mkdir -p data/default-user/extensions
-unzip -n ~/storage/downloads/Fortuna_v0.1.4.zip -d data/default-user/extensions
+unzip -n ~/storage/downloads/Fortuna_v0.1.5.zip -d data/default-user/extensions
 ls data/default-user/extensions/Fortuna/manifest.json
 ```
 
