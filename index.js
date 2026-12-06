@@ -40,12 +40,49 @@ function roll(){if(busy)return;readControls();let r;try{r=makeResult();}catch(e)
 function append(){if(!last||busy)return;const box=document.querySelector('#send_textarea');if(!box){setStatus('Could not find the SillyTavern message composer.');return;}const prior=box.value;box.value=prior+(prior.trim()?'\n\n':'')+last.msg;box.dispatchEvent(new Event('input',{bubbles:true}));box.dispatchEvent(new Event('change',{bubbles:true}));box.focus();box.setSelectionRange(box.value.length,box.value.length);setStatus('Added to your draft. Nothing was sent.');}
 function mount(){if(document.getElementById('fortuna-root'))return;const composer=document.querySelector('#send_textarea');if(!document.body)return;root=document.createElement('div');root.id='fortuna-root';root.dataset.theme='ember';root.innerHTML=`<button type="button" class="ft-toggle" aria-label="Fortuna dice roller" title="Fortuna dice roller" aria-expanded="false" aria-controls="ft-panel"><span class="ft-symbol">☀</span> <span>Fortuna</span> <span class="ft-chevron">⌃</span></button><section id="ft-panel" hidden aria-label="Fortuna dice roller"><header class="ft-header"><span class="ft-mark">✦</span><div><strong>FORTUNA</strong><small class="ft-subtitle">Ember Manuscript</small></div><button type="button" class="ft-close" aria-label="Close Fortuna">×</button></header><div class="ft-controls"><label>Game mode<select id="ft-mode">${Object.entries(modes).map(([k,v])=>option(k,v)).join('')}</select></label><label data-modes="free">Dice<select id="ft-sides">${[4,6,8,10,12,20,40,100].map(n=>option(n,'D'+n)).join('')}</select></label><label data-modes="free">Quantity<input id="ft-count" type="number" min="1" max="10" value="1"></label><label data-modes="free skill">Modifier<input id="ft-mod" type="number" min="-100" max="100" value="0"></label><label data-modes="skill">Difficulty<input id="ft-dc" type="number" min="1" max="120" value="12"></label><label data-modes="rail" class="ft-wide">Service<select id="ft-railtype">${Object.entries({mystery:'Mystery ticket',roulette:'Roulette ticket',carriage:'New carriage',encounter:'New encounter',transfer:'Transfer'}).map(([k,v])=>option(k,v)).join('')}</select></label><label data-modes="custom" class="ft-wide">One equally likely outcome per line<textarea id="ft-table" rows="5" maxlength="20000"></textarea></label></div><button class="ft-dice" type="button" aria-label="Roll dice">${faces}</button><div class="ft-result" aria-live="polite">Fortune awaits.</div><button class="ft-roll" type="button">Cast the dice</button><button class="ft-append" type="button" disabled>Insert result into draft</button><div class="ft-status" role="status"></div><details class="ft-options"><summary>Options &amp; presets</summary><label>Visual theme<select id="ft-theme">${Object.entries(themes).map(([k,v])=>option(k,v)).join('')}</select></label><label>Animation<select id="ft-speed"><option value="0">Off</option><option value="500">Quick</option><option value="900">Normal</option><option value="1500">Dramatic</option></select></label><div class="ft-actions"><button class="ft-export" type="button">Export preset</button><label class="ft-import-label">Import preset<input type="file" accept=".json,application/json" class="ft-import"></label></div><small>Manual selection only. No changes to Sola or your card. Rolls are private unless inserted.</small></details></section>`;
  // Mounted on body, avoiding chat layout and custom theme DOM assumptions. Dock position follows composer.
- document.body.append(root);const toggle=(open)=>{q('#ft-panel').hidden=!open;q('.ft-toggle').setAttribute('aria-expanded',String(open));if(open)position();};
+ document.body.append(root);
+ const sheet = document.createElement('dialog');
+ sheet.id = 'fortuna-sheet';
+ sheet.setAttribute('aria-label', 'Fortuna dice roller');
+ document.body.append(sheet);
+
+ function toggle(open) {
+   q('#ft-panel').hidden = !open;
+   q('.ft-toggle').setAttribute('aria-expanded', String(open));
+   if (open) position();
+   else if (sheet.open) sheet.close();
+ }
+
+ sheet.addEventListener('close', () => {
+   document.body.append(root);
+   toggle(false);
+ });
+
+ function addMenuEntry() {
+   const menu = document.getElementById('extensionsMenu');
+   if (!menu || menu.querySelector('#fortuna-menu-entry')) return;
+   const entry = document.createElement('button');
+   entry.type = 'button';
+   entry.id = 'fortuna-menu-entry';
+   entry.className = 'list-group-item flex-container flexGap5';
+   entry.innerHTML = '<span class="fa-fw fa-solid fa-dice-d20 extensionsMenuExtensionButton" aria-hidden="true"></span><span>Fortuna dice roller</span>';
+   entry.addEventListener('click', () => {
+     if (typeof sheet.showModal === 'function' && !sheet.open) {
+       sheet.append(root);
+       sheet.showModal();
+     }
+     toggle(true);
+     q('.ft-close').focus();
+   });
+   menu.append(entry);
+ }
+
  q('.ft-toggle').addEventListener('click',()=>toggle(q('#ft-panel').hidden));q('.ft-close').addEventListener('click',()=>toggle(false));q('.ft-roll').addEventListener('click',roll);q('.ft-dice').addEventListener('click',roll);q('.ft-append').addEventListener('click',append);
  root.addEventListener('change',e=>{if(e.target.classList.contains('ft-import'))return;if(busy)return;readControls();renderControls();if(e.target.id!=='ft-theme'&&e.target.id!=='ft-speed')reset();});
  q('.ft-export').addEventListener('click',()=>{readControls();const url=URL.createObjectURL(new Blob([JSON.stringify({format:'fortuna-preset',version:1,...state},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='Fortuna-preset.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
  q('.ft-import').addEventListener('change',async e=>{try{const file=e.target.files[0];if(!file)return;if(file.size>100000)throw Error('Preset is too large.');const data=JSON.parse(await file.text());if(data.format!=='fortuna-preset'||data.version!==1)throw Error('Not a Fortuna v1 preset.');if(busy)throw Error('Wait for the current roll to finish.');state=normalize(data);renderControls();reset();setStatus('Preset imported manually.');}catch(err){setStatus(err.message);}finally{e.target.value='';}});
  function position(){
+   addMenuEntry();
    const viewport = window.visualViewport;
    const left = viewport?.offsetLeft ?? 0;
    const top = viewport?.offsetTop ?? 0;

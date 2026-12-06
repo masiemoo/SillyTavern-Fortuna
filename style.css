@@ -88,3 +88,30 @@
 #fortuna-root.ft-compact :is(.ft-roll, .ft-append, .ft-close, .ft-export, .ft-import-label, summary) { min-height: 44px; }
 #fortuna-root.ft-compact .ft-close { min-width: 44px; }
 #fortuna-root.ft-compact summary { align-content: center; }
+
+#fortuna-sheet {
+  box-sizing: border-box;
+  inset: 0;
+  margin: auto;
+  border: 0;
+  padding: 0;
+  width: min(360px, calc(100vw - 24px));
+  max-width: 100%;
+  background: transparent;
+  color: inherit;
+}
+#fortuna-sheet::backdrop { background: rgb(0 0 0 / 45%); }
+#fortuna-sheet[open] #fortuna-root {
+  position: static;
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+}
+#fortuna-sheet #fortuna-root .ft-toggle { display: none; }
+#fortuna-sheet #fortuna-root #ft-panel {
+  width: 100%;
+  max-width: 100%;
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+}
