@@ -56,5 +56,35 @@
 #fortuna-root[data-theme=love] #ft-panel,#fortuna-root[data-theme=love] .ft-toggle{border-radius:15px}
 #fortuna-root[data-theme=rapture] #ft-panel,#fortuna-root[data-theme=rapture] button{border-radius:2px}
 #fortuna-root[data-theme=minimal] .ft-orbit{display:none}
-@media(max-width:600px){#fortuna-root #ft-panel{width:290px;padding:10px}#fortuna-root .ft-dice{width:100px;height:100px}#fortuna-root .ft-toggle{padding:6px 9px}}
 @media(prefers-reduced-motion:reduce){#fortuna-root .ft-rolling .ft-poly,#fortuna-root .ft-rolling .ft-orbit{animation:none}}
+
+
+#fortuna-root {
+  z-index: 2147483000;
+  pointer-events: none;
+  max-width: var(--ft-width);
+  margin-right: max(4px, env(safe-area-inset-right));
+  margin-bottom: env(safe-area-inset-bottom);
+}
+#fortuna-root .ft-toggle, #fortuna-root #ft-panel { pointer-events: auto; }
+#fortuna-root .ft-toggle {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  justify-content: center;
+}
+#fortuna-root .ft-toggle span:not(.ft-symbol) { display: none; }
+#fortuna-root #ft-panel {
+  width: var(--ft-panel-width);
+  max-width: calc(var(--ft-width) - env(safe-area-inset-right) - env(safe-area-inset-left));
+  max-height: calc(var(--ft-maxh) - 51px - env(safe-area-inset-bottom));
+  padding: 10px;
+  gap: 6px;
+}
+#fortuna-root #ft-panel > * { flex-shrink: 0; }
+#fortuna-root .ft-dice { width: 72px; height: 72px; }
+#fortuna-root.ft-compact .ft-toggle { width: 44px; height: 44px; }
+#fortuna-root.ft-compact :is(select, input[type=number], textarea) { font-size: 16px; min-height: 44px; }
+#fortuna-root.ft-compact :is(.ft-roll, .ft-append, .ft-close, .ft-export, .ft-import-label, summary) { min-height: 44px; }
+#fortuna-root.ft-compact .ft-close { min-width: 44px; }
+#fortuna-root.ft-compact summary { align-content: center; }

@@ -1,23 +1,23 @@
-# Fortuna 0.1.0 — SillyTavern dice companion
+# Fortuna 0.1.2 — SillyTavern dice companion
 
 A local browser-side extension; no GitHub account, npm packages, server plugins, network calls, or edits to SillyTavern core files. It does not modify Sola, Ember Manuscript, characters, lorebooks, or send messages. It starts closed and uses the default Ember Manuscript/free roll selection on each full page load; choose visual theme and game mode manually. Export/import settings manually if desired.
 
 ## Termux installation
 
-1. Download Fortuna_v0.1.0.zip to your Android Downloads folder. Stop the SillyTavern server with Ctrl+C in its Termux session.
+1. Download Fortuna_v0.1.2.zip to your Android Downloads folder. Stop the SillyTavern server with Ctrl+C in its Termux session.
 2. If Termux cannot access Downloads yet, run `termux-setup-storage` and approve Android's storage prompt. Run `pkg install unzip` if unzip is missing.
 3. Assuming your ST checkout is `~/SillyTavern` and your user handle is `default-user`, run:
 
 ```sh
 cd ~/SillyTavern
 mkdir -p data/default-user/extensions
-unzip -n ~/storage/downloads/Fortuna_v0.1.0.zip -d data/default-user/extensions
+unzip -n ~/storage/downloads/Fortuna_v0.1.2.zip -d data/default-user/extensions
 ls data/default-user/extensions/Fortuna/manifest.json
 ```
 
 If you use a different install path or user handle, change those paths accordingly. `unzip -n` will not overwrite an existing installation; for a later release, back up the old Fortuna folder first. The ZIP has one top-level folder named Fortuna. The manifest must be directly inside it, not inside an extra nested folder.
 
-4. Start ST normally (for many installations `bash start.sh` from the ST folder). Reload the browser. A small Fortuna tab should appear just above the composer, at its right edge. Open it manually. If not, check the extension manager and browser console for errors. No other extensions are required. You can disable the older BG3 roller and Sola's D20 Roleplay System independently; Fortuna doesn't need either. Story Catalyst can stay enabled.
+4. Start ST normally (for many installations `bash start.sh` from the ST folder). Reload the browser. A small sun button opens Fortuna at the far right on desktop or above the composer on phones. Visual theme is under Options & presets. Open it manually. If not, check the extension manager and browser console for errors. No other extensions are required. You can disable the older BG3 roller and Sola's D20 Roleplay System independently; Fortuna doesn't need either. Story Catalyst can stay enabled.
 
 ## Using Fortuna
 
