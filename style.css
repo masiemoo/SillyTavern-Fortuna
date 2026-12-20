@@ -125,3 +125,19 @@
   --ft-die: #944668;
   --ft-edge: #ac805d;
 }
+#fortuna-root .ft-ah-redraw:not([hidden]){display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-block:5px}
+#fortuna-root .ft-ah-redraw button{width:auto;flex:1 0 auto;font-size:12px;padding:5px 7px;min-height:32px}
+#fortuna-root .ft-ah-redraw small{color:var(--ft-ink);font-size:12px}
+#fortuna-root .ft-ah-redraw [hidden],#fortuna-root #ft-ah-network[hidden]{display:none!important}
+#fortuna-root[data-mode=after] .ft-result{max-height:min(34vh,320px);text-align:left;line-height:1.55;scrollbar-width:thin}
+#fortuna-root[data-mode=after] .ft-controls label:has(#ft-ah-type){grid-column:1/-1}
+#fortuna-root .ft-ah-redraw button:focus-visible{outline:2px solid currentColor}
+
+#fortuna-root .ah-tabs{display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:3px}
+#fortuna-root .ah-tabs button,#fortuna-root #ah-hold button,#fortuna-root #ah-case button{white-space:normal;overflow-wrap:anywhere;font-size:12px;line-height:1.25;padding:6px 3px;min-height:42px;width:100%;min-width:0;height:auto}
+#fortuna-root .ah-tabs button[aria-pressed=true],#fortuna-root #ah-locks button[aria-pressed=true]{box-shadow:inset 0 -3px var(--ft-ink);font-weight:800;text-decoration:underline}
+#fortuna-root #ah-locks button{text-align:left;margin-bottom:3px;padding-left:7px}
+#fortuna-root #ah-clues{white-space:pre-line;line-height:1.5;font-size:12px;margin-block:6px;overflow-wrap:anywhere}
+#fortuna-root #ah-hold summary{cursor:pointer;padding:6px 0;font-size:13px}
+#fortuna-root #ah-manual label{margin-top:5px}
+#fortuna-root[data-mode=after] .ft-controls>label:has(#ft-mode){grid-column:1/-1}
