@@ -469,7 +469,7 @@ function ahKey(){
 }
 function journey(){
  const key=ahKey();
- if(!journeys.has(key))journeys.set(key,{recent:{},cast:[],route:null});
+ if(!journeys.has(key))journeys.set(key,{recent:{},locks:{},values:{},cast:[],route:null});
  return journeys.get(key);
 }
 function ahRemember(item){
@@ -523,6 +523,153 @@ function ahDraw(s,add,previous,only){
  const msg='(OOC: Midnight Railway After Hours. '+scope+' '+parts.join('; ')+'. Combine the hooks into one scene. Toys optional. Leave my choices to me. No skill roll.)';
  return {key:ahKey(),ticket,title:'After Hours · '+ahTypes[type],detail:parts.join('\n'),msg,rolls:keys.map(k=>ticket[k].n)};
 }
+const ticketTypes={standard:'Standard',mystery:'Mystery',full:'Roulette',pleasure:'Pleasure Pass',date:'Blind Date',transfer:'Transfer',black:'Black',gold:'Golden',vip:'VIP',unlimited:'Unlimited',chaos:'Chaos'};
+const extra={
+ personality:['Dry wit, likes patient banter','Competitive, loves a wager','Bashful, prefers clear invitations','Theatrical, enjoys improvisation','Mischievous, enjoys puzzles','Candid, prefers quiet conversation','Curious, wants to learn','Romantic, enjoys a slow dance'],
+ difficulty:['DC 8 · Easy','DC 10 · Routine','DC 12 · Tricky','DC 14 · Hard','DC 16 · Expert'],
+ environment:['The lights dim to candlelight','The windows show a different season','A second moon rises','Rain drums on the glass roof','The lounge becomes weightless for a moment','A midnight jazz set begins'],
+ interruption:['A waiter arrives with the wrong order','An inspector asks for tickets','A rival requests a rematch','A private invitation slides under the door','The music cuts out','The Conductor announces a surprise stop'],
+ secret:ahSecrets,reward:['Velvet lounge pass','Private concert','Personalised keepsake','Costume upgrade','A clue token','Choice of soundtrack','Encore invitation','A suite with a view'],
+ fate:['A detour','A delayed departure','An unexpected ally','A lucky coincidence','An old favour returned','A hidden platform']
+};
+const draws={stop:'Next station',route:'Route',carriage:'Carriage',passenger:'Passenger introduction',returning:'Returning passenger',personality:'Personality & preferences',toy:'Toy',game:'Game',encounter:'Encounter',difficulty:'Difficulty',environment:'Environment',interruption:'Interruption',secret:'Secret encounter',reward:'Reward',fate:'Journey fate',rarity:'Rarity',complication:'Complication'};
+const labels={...ticketTypes,...draws};
+const groups={mystery:['route','carriage','passenger'],pleasure:['toy','game','complication'],date:['passenger','personality','encounter'],transfer:['route','carriage'],stop:ahFields.slice(1),chaos:[...ahFields,'twist']};
+const table=k=>k==='route'?ahPools.all:k==='rarity'?ahTiers:k==='twist'?ahDecks.complication:ahDecks[k]||extra[k];
+const listOptions=obj=>Object.entries(obj).map(([k,v])=>option(k,v)).join('');
+const menu=k=>table(k).map((v,i)=>option(i,v)).join('');
+const isCheck=()=>state.mode==='after'&&state.ahType==='check';
+function ticketRoll(s,add,prev,only){
+ const j=journey(),type=s.ahType, locked=j.locks;
+ const fields=groups[type]||(ticketTypes[type]?ahFields:[type==='returning'?'passenger':type]);
+ const ticket={},fixed={};
+ if(only&&locked[only])throw Error('Unlock this field first.');
+ function manual(k,i){const v=table(k)[i];return {label:v,n:k==='rarity'?[1,51,79,94,100][i]:i+1,extra:k==='rarity'&&i>=3?ahSecrets[add(ahSecrets.length)-1]:''};}
+ for(const k of fields){
+   if(only&&only!==k){fixed[k]=prev[k];continue;}
+   if(locked[k])fixed[k]=locked[k];
+   else if(type==='gold'||(type==='standard'&&k==='route'))fixed[k]=manual(k,+q('#ah-pick-'+k).value);
+ }
+ if(type==='black'&&fixed.route&&!ahPools.hidden.includes(fixed.route.label))throw Error('Unlock the route or lock an unlisted destination for Black.');
+ if(type==='vip'&&fixed.rarity&&fixed.rarity.n<=78)throw Error('Unlock your current rarity to roll VIP.');
+ if(type==='returning'&&locked.passenger)throw Error('Unlock the passenger to call back a guest.');
+ for(const k of fields){
+   if(fixed[k]){ticket[k]=fixed[k];continue;}
+   if(k==='rarity'&&type==='vip'){
+     const n=78+add(22),i=n<=93?2:n<=99?3:4;
+     ticket[k]={n,label:ahTiers[i],extra:i>2?ahSecrets[add(ahSecrets.length)-1]:''};continue;
+   }
+   if(extra[k]||k==='twist'){
+     const deck=table(k),pool=deck.filter(x=>x!==j.recent[k]?.[0]&&x!==ticket.complication?.label&&x!==fixed.complication?.label);
+     const label=pool[add(pool.length)-1];j.recent[k]=[label];ticket[k]={label,n:deck.indexOf(label)+1};continue;
+   }
+   const subtype=type==='returning'?type:k;
+   const row=ahDraw({...s,ahType:subtype,ahPool:type==='black'?'hidden':s.ahPool},add,prev,only).ticket[k];
+   if(k==='complication'&&row.label===fixed.twist?.label)ticket[k]=ahDraw({...s,ahType:k},add).ticket[k];
+   else ticket[k]=row;
+ }
+ const parts=fields.map(k=>{
+   const r=ticket[k],hook=k==='route'?ahHooks[ahPools.all.indexOf(r.label)]:'';
+   return ahLabel(k)+' · '+r.label+(r.returning?' (returning)':'')+(r.extra?' — Secret: '+r.extra:'')+(hook?' — '+hook:'');
+ });
+ const instruction=({transfer:'Change at the interchange. Keep score, cast and current game.',stop:'Keep current line and score. Use at next stop.',unlimited:'Open Ride. No scoring or forced checks.',black:'Request access to the unlisted destination.',chaos:'Weave both twists into one challenge.',mystery:'Offer a masked guest case. Wait for the Fortuna case file.',pleasure:'Keep company and location.',date:'Introduce this adult guest.'})[type]||'Update only supplied fields.';
+ const title='After Hours · '+labels[type];
+ return {ticket,key:ahKey(),title,rolls:fields.map(k=>ticket[k].n),detail:parts.join('\n'),msg:'(OOC: '+title+'. '+instruction+' '+parts.join('; ')+'. Optional props. No skill check. Leave my choices to me.)'};
+}
+const suspects=[
+ ['The Duchess','rose','velvet','bells'],['The Gambler','cedar','silk','coins'],['The Poet','jasmine','lace','bells'],['The Pilot','citrus','leather','keys'],
+ ['The Magician','rose','silk','keys'],['The Singer','cedar','lace','chimes'],['The Spy','jasmine','leather','coins'],['The Dancer','citrus','velvet','chimes']
+];
+function caseRoll(s,add){
+ const j=journey(),op=q('#ah-action').value;
+ function result(title,detail,rolls=[]){return {key:ahKey(),title,detail,rolls,msg:'(Fortuna • '+title+' — '+detail+')'};}
+ if(op==='new'){
+   if(j.case&&!j.case.done)throw Error('Finish the current case or abandon it first.');
+   const deck=suspects.slice(),cards=Array.from({length:4},()=>deck.splice(add(deck.length)-1,1)[0]);
+   j.case={cards,answer:cards[add(4)-1],tries:0,found:{},done:false};
+   return result('Masked guest',cards.map(c=>c.join(' / ')).join('\n')+'\nOne sent the invitation. Wait for my inspection. Do not invent clues.');
+ }
+ const c=j.case;
+ if(op!=='skill'&&(!c||c.done))throw Error('Start a masked guest case first.');
+ if(op==='guess'){
+   const guess=q('#ah-guess').value;
+   if(!guess)throw Error('Choose your final guess.');
+   c.done=true;
+   return result(guess===c.answer[0]?'Correct guess':'Wrong guess','I guessed '+guess+'. The sender was '+c.answer[0]+'. Resolve once.');
+ }
+ if(op!=='skill'&&(c.found[op]||c.tries>=3))throw Error('Choose a fresh sense or make your final guess. Three inspections per case.');
+ const stat=savedSheet()?.stats.find(([k])=>k===q('#ft-sheet-skill').value);
+ if(savedSheet()&&!stat)throw Error('Select a persona skill.');
+ const [name,mod]=stat||['Manual',s.modifier],kind=stat?q('#ft-adv').value:'normal';
+ const rolls=[add(20)];if(kind!=='normal')rolls.push(add(20));
+ const total=(kind==='advantage'?Math.max(...rolls):Math.min(...rolls))+mod;
+ const pass=total>=s.dc;
+ let detail=name+' · '+kind+' d20 ['+rolls+'] '+signed(mod)+' = '+total+' vs DC '+s.dc;
+ if(op==='skill')return result(pass?'Success':'Failure',detail,rolls);
+ c.tries++;
+ if(pass)c.found[op]=c.answer[+op];
+ const sense=['','Scent','Fabric','Sound'][op];
+ return result(pass?'Clue earned':'Inconclusive',detail+'. '+sense+': '+(c.found[op]||'no clue')+'. Inspection '+c.tries+'/3. Keep case open.',rolls);
+}
+function setupOffice(){
+ const host=q('#ft-ah-type').parentElement;
+ host.insertAdjacentHTML('beforebegin',`<div class="ft-wide ah-tabs" data-modes="after">${['Tickets','Encounter Rolls','Skill Checks'].map((x,i)=>'<button type="button" data-tab="'+i+'">'+x+'</button>').join('')}</div>`);
+ host.classList.add('ft-wide');
+ host.insertAdjacentHTML('afterend',`<div class="ft-wide" id="ah-manual">${ahFields.map(k=>'<label>'+ahLabel(k)+'<select id="ah-pick-'+k+'">'+menu(k)+'</select></label>').join('')}</div>
+ <div class="ft-wide" id="ah-case"><label>Action<select id="ah-action">${listOptions({skill:'RPG skill check',new:'Start masked guest case',1:'Inspect scent',2:'Inspect fabric',3:'Inspect sound',guess:'Final guess'})}</select></label><div id="ah-clues"></div><label>Suspect<select id="ah-guess"></select></label><button type="button" id="ah-recall">Recall last case result</button><button type="button" id="ah-abandon">Abandon case</button></div>
+ <details class="ft-wide" data-modes="after" id="ah-hold"><summary>Locks</summary><div id="ah-locks"></div><button type="button" id="ah-clear">Unlock all</button></details>
+ <label data-modes="after" class="ft-wide">Narration<select id="ah-direct"><option value="">Standard</option><option value="short">Director · short scenes</option></select></label>`);
+ q('.ah-tabs').onclick=e=>{
+   if(busy||!e.target.dataset.tab||refreshPersona())return;
+   readControls();state.ahType=['full','stop','check'][+e.target.dataset.tab];renderControls();reset();
+ };
+ q('#ah-clear').onclick=()=>{if(!busy){journey().locks={};paintLocks();}};
+ q('#ah-recall').onclick=()=>{
+   if(busy||refreshPersona())return;const r=journey().case?.last;if(!r)return;
+   reset();last=r;q('.ft-number').textContent=r.rolls.join('·')||'✦';
+   q('.ft-result').textContent=r.title+'\n'+r.detail;q('.ft-append').disabled=false;setStatus('Recovered without rolling again.');
+ };
+ q('#ah-abandon').onclick=()=>{if(!busy){journey().case=null;reset();paintOffice();}};
+ q('#ah-locks').onclick=e=>{
+   const k=e.target.dataset.hold;if(!k||busy||refreshPersona())return;
+   const j=journey();if(j.locks[k])delete j.locks[k];else j.locks[k]=j.values[k];paintLocks();
+ };
+ q('#ah-action').onchange=()=>{
+   const v=q('#ah-action').value;
+   const match={'1':'Olfactory Observation','2':'Tactile Observation','3':'Auditory Observation'}[v];
+   if(match&&savedSheet()?.stats.some(([n])=>n===match)){
+     q('#ft-skill-filter').value='';renderSkills();q('#ft-sheet-skill').value=match;
+   }
+ };
+}
+function paintLocks(){
+ const j=journey(),num=Object.keys(j.locks).length;
+ q('#ah-hold summary').textContent='Result locks · '+num+' held';
+ q('#ah-locks').innerHTML=Object.keys(j.values).map(k=>'<button type="button" data-hold="'+k+'" aria-pressed="'+!!j.locks[k]+'">'+(j.locks[k]?'✓ ':'+ ')+ahLabel(k)+' · '+esc(j.values[k].label)+'</button>').join('')||'Cast a ticket first.';
+ for(const b of q('.ft-ah-redraw').querySelectorAll('button'))b.disabled=!!j.locks[b.dataset.field];
+}
+function paintOffice(){
+ const active=state.mode==='after',k=state.ahType,tab=k==='check'?2:draws[k]?1:0;
+ const type=q('#ft-ah-type');
+ type.innerHTML=listOptions(tab===2?{check:'Check'}:tab===1?draws:ticketTypes);type.value=k;
+ type.parentElement.hidden=!active||tab===2;
+ for(const b of q('.ah-tabs').children)b.setAttribute('aria-pressed',String(+b.dataset.tab===tab));
+ q('#ft-ah-network').hidden=!active||!['full','mystery','transfer','route','vip','unlimited','chaos'].includes(k);
+ q('#ah-manual').hidden=!active||!['gold','standard'].includes(k);
+ q('#ah-case').hidden=!isCheck();
+ if(!active)return;
+ for(const field of ahFields)q('#ah-pick-'+field).parentElement.hidden=k==='standard'&&field!=='route';
+ paintLocks();
+ const c=journey().case,op=q('#ah-action').value,scored=isCheck()&&!['new','guess'].includes(op);
+ q('#ft-dc').parentElement.hidden=!scored;
+ q('#ft-mod').parentElement.hidden=!scored||!!savedSheet();
+ q('#ft-sheet-check').hidden=!scored||!savedSheet();
+ const guess=q('#ah-guess'),old=guess.value;guess.parentElement.hidden=op!=='guess';
+ guess.innerHTML=option('','Choose a suspect')+(c?.cards||[]).map(x=>option(x[0],x[0])).join('');guess.value=old;
+ q('#ah-clues').textContent=c&&!c.done?c.cards.map(x=>x.join(' · ')).join('\n')+'\n'+c.tries+'/3 inspections · '+Object.values(c.found).join(', '):'Match the invitation to one of four guests. Check scent, fabric or sound, then guess.';
+ q('#ah-recall').hidden=!c?.last; q('#ah-abandon').hidden=!c||c.done;
+}
+
 const fate = n => n===1?'Calamity':n<=7?'Adversity':n<=13?'Uncertainty':n<=19?'Fortune':'Providence';
 const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const int = (v,min,max,def) => Number.isFinite(Number(v)) ? Math.min(max,Math.max(min,Math.trunc(Number(v)))) : def;
@@ -534,7 +681,7 @@ function die(n) { // rejection sampling: uniform for any supported face count
 }
 const option = (x,y) => `<option value="${esc(x)}">${esc(y)}</option>`;
 function settings() {return {theme:'ember',mode:'free',ahType:'full',ahPool:'public',sides:20,count:1,modifier:0,dc:12,inspection:'aura',railType:'roulette',table:'A stranger arrives\nAn unexpected opportunity\nA minor complication\nA useful discovery\nAn unsettling coincidence\nAn unexpected obstacle',speed:900};}
-function normalize(x) { const d=settings(); if(!x||typeof x!=='object')return d; return {ahType:Object.hasOwn(ahTypes,x.ahType)?x.ahType:d.ahType,ahPool:Object.hasOwn(ahPools,x.ahPool)?x.ahPool:d.ahPool,theme:Object.hasOwn(themes,x.theme)?x.theme:d.theme,mode:Object.hasOwn(modes,x.mode)?x.mode:d.mode,sides:[4,6,8,10,12,20,40,100].includes(+x.sides)?+x.sides:20,count:int(x.count,1,10,1),modifier:int(x.modifier,-100,100,0),dc:int(x.dc,1,120,12),inspection:Object.hasOwn(inspections,x.inspection)?x.inspection:d.inspection,railType:['mystery','roulette','carriage','encounter','transfer'].includes(x.railType)?x.railType:d.railType,table:typeof x.table==='string'?x.table.slice(0,20000):d.table,speed:[0,500,900,1500].includes(+x.speed)?+x.speed:900};}
+function normalize(x) { const d=settings(); if(!x||typeof x!=='object')return d; return {ahType:(x.ahType==='check'||Object.hasOwn(labels,x.ahType))?x.ahType:d.ahType,ahPool:Object.hasOwn(ahPools,x.ahPool)?x.ahPool:d.ahPool,theme:Object.hasOwn(themes,x.theme)?x.theme:d.theme,mode:Object.hasOwn(modes,x.mode)?x.mode:d.mode,sides:[4,6,8,10,12,20,40,100].includes(+x.sides)?+x.sides:20,count:int(x.count,1,10,1),modifier:int(x.modifier,-100,100,0),dc:int(x.dc,1,120,12),inspection:Object.hasOwn(inspections,x.inspection)?x.inspection:d.inspection,railType:['mystery','roulette','carriage','encounter','transfer'].includes(x.railType)?x.railType:d.railType,table:typeof x.table==='string'?x.table.slice(0,20000):d.table,speed:[0,500,900,1500].includes(+x.speed)?+x.speed:900};}
 // No settings restoration or card-dependent selection: each page starts at default.
 let state=settings(), last=null, busy=false, timer=null, flip=null;
 const symbols={studio:'✦',ember:'☀',rail:'✦',love:'♡',rapture:'◇',blood:'☾',minimal:'·'};
@@ -544,7 +691,7 @@ let personaModule;
 import('/scripts/personas.js').then(module => { personaModule = module; }).catch(() => {});
 const context = () => globalThis.SillyTavern?.getContext?.();
 const personaKey = () => personaModule?.user_avatar || '';
-let displayedKey = null;
+let displayedKey = null, officeChat=null;
 const signed = n => n >= 0 ? '+' + n : String(n);
 function savedSheet(key = personaKey()) {
  return context()?.extensionSettings?.fortuna?.personaSheets?.['persona:' + key];
@@ -566,7 +713,8 @@ function parseSheet(source) {
 }
 function refreshPersona(force = false) {
  const key = personaKey();
- if(last?.ticket&&last.key!==ahKey())reset();
+ if(officeChat!==ahKey()){officeChat=ahKey();force=true;q('#ah-guess').value='';q('#ah-action').value='skill';q('#ah-direct').value='';}
+ if(last?.key&&last.key!==ahKey())reset();
  if (!force && displayedKey === key) return false;
  displayedKey = key;
  q('#ft-sheet-status').textContent = '';
@@ -634,9 +782,9 @@ function renderControls(){root.dataset.theme=state.theme;root.dataset.mode=state
  q('#ft-ah-type').value=state.ahType;
  q('#ft-ah-pool').value=state.ahPool;
  q('#ft-ah-network').hidden=state.mode!=='after'||!['full','route'].includes(state.ahType);
- q('#ft-inspection').value=state.inspection;q('#ft-theme').value=state.theme;q('#ft-mode').value=state.mode;q('#ft-sides').value=state.sides;q('#ft-count').value=state.count;q('#ft-mod').value=state.modifier;q('#ft-dc').value=state.dc;q('#ft-railtype').value=state.railType;q('#ft-table').value=state.table;q('#ft-speed').value=state.speed;q('.ft-symbol').textContent=symbols[state.theme];q('.ft-subtitle').textContent=themes[state.theme];root.querySelectorAll('[data-modes]').forEach(el=>el.hidden=!el.dataset.modes.split(' ').includes(state.mode));q('#ft-sheet-check').hidden=!sheetMode();if(sheetMode()){q('#ft-mod').parentElement.hidden=true;q('#ft-inspection').parentElement.hidden=true;}}
+ q('#ft-inspection').value=state.inspection;q('#ft-theme').value=state.theme;q('#ft-mode').value=state.mode;q('#ft-sides').value=state.sides;q('#ft-count').value=state.count;q('#ft-mod').value=state.modifier;q('#ft-dc').value=state.dc;q('#ft-railtype').value=state.railType;q('#ft-table').value=state.table;q('#ft-speed').value=state.speed;q('.ft-symbol').textContent=symbols[state.theme];q('.ft-subtitle').textContent=themes[state.theme];root.querySelectorAll('[data-modes]').forEach(el=>el.hidden=!el.dataset.modes.split(' ').includes(state.mode));q('#ft-sheet-check').hidden=!sheetMode();if(sheetMode()){q('#ft-mod').parentElement.hidden=true;q('#ft-inspection').parentElement.hidden=true;}paintOffice();}
 function makeResult(only){let s=state, rolls=[], title='', detail='', msg=''; const add=(n)=>{const v=die(n);rolls.push(v);return v;};
- if(s.mode==='after')return ahDraw(s,add,last?.ticket,only);
+ if(s.mode==='after')return isCheck()?caseRoll(s,add):ticketRoll(s,add,last?.ticket,only);
  if(sheetMode()){
    const chosen=savedSheet().stats.find(([name])=>name===q('#ft-sheet-skill').value);
    if(!chosen)throw Error('Choose the skill or attribute for this action.');
@@ -664,22 +812,27 @@ function makeResult(only){let s=state, rolls=[], title='', detail='', msg=''; co
  else {const rows=s.table.split('\n').map(t=>t.trim()).filter(Boolean);if(!rows.length)throw Error('Add at least one outcome to the custom table.');if(rows.length>200)throw Error('Custom tables support up to 200 outcomes.');const n=add(rows.length);title=rows[n-1];detail=`Table entry ${n} / ${rows.length}`;msg=`(OOC: Custom table roll ${n}/${rows.length}: ${title}.)`;}
  return {rolls,title,detail,msg};}
 function lock(flag){busy=flag;root.querySelectorAll('select, input, textarea, .ft-roll, .ft-dice, .ft-export, .ft-import-label').forEach(e=>{if('disabled' in e)e.disabled=flag;});q('.ft-append').disabled=flag||!last;}
-function roll(only){if(last?.ticket&&last.key!==ahKey()){reset();return;}if(typeof only!=='string')only=null;if(refreshPersona()||busy)return;readControls();let r;try{r=makeResult(only);}catch(e){setStatus(e.message);return;}reset();lock(true);const show=()=>{if(refreshPersona())return;clearInterval(flip);q('.ft-dice').classList.remove('ft-rolling');last=r;
+function roll(only){if(last?.key&&last.key!==ahKey()){reset();return;}if(typeof only!=='string')only=null;if(refreshPersona()||busy)return;readControls();let r;try{r=makeResult(only);}catch(e){setStatus(e.message);return;}reset();lock(true);const show=()=>{if(refreshPersona())return;clearInterval(flip);q('.ft-dice').classList.remove('ft-rolling');if(r.key&&r.key!==ahKey()){lock(false);reset();paintOffice();return;}
+ last=r;
+ if(isCheck()&&q('#ah-action').value!=='skill'&&journey().case)journey().case.last=r;
+ if(r.ticket)Object.assign(journey().values,r.ticket);
+ if(r.key)paintOffice();
  const redraw=q('.ft-ah-redraw');
  redraw.hidden=!r.ticket||r.rolls.length<2;
  for(const button of redraw.querySelectorAll('button'))button.hidden=!r.ticket?.[button.dataset.field];
- q('.ft-number').textContent=r.ticket?r.rolls[0]:r.rolls.join('·');q('.ft-result').scrollTop=0;q('.ft-result').textContent=r.title+'\n'+r.detail;lock(false);setStatus('Private until you choose to insert the result.');};const duration=matchMedia('(prefers-reduced-motion: reduce)').matches?0:state.speed;if(!duration){show();return;}q('.ft-dice').classList.add('ft-rolling');flip=setInterval(()=>{q('.ft-number').textContent='?';},75);timer=setTimeout(show,duration);}
-function append(){if(refreshPersona()||!last||busy)return;const box=document.querySelector('#send_textarea');if(!box){setStatus('Could not find the SillyTavern message composer.');return;}if(last.ticket&&last.key!==ahKey()){reset();setStatus('Chat changed. Roll a new ticket.');return;}
- ahRemember(last);const prior=box.value;box.value=prior+(prior.trim()?'\n\n':'')+last.msg;box.dispatchEvent(new Event('input',{bubbles:true}));box.dispatchEvent(new Event('change',{bubbles:true}));box.focus();box.setSelectionRange(box.value.length,box.value.length);setStatus('Added to your draft. Nothing was sent.');}
+ q('.ft-number').textContent=r.ticket?r.rolls[0]:r.rolls.join('·')||'✦';q('.ft-result').scrollTop=0;q('.ft-result').textContent=r.title+'\n'+r.detail;lock(false);setStatus('Private until you choose to insert the result.');};const duration=isCheck()||matchMedia('(prefers-reduced-motion: reduce)').matches?0:state.speed;if(!duration){show();return;}q('.ft-dice').classList.add('ft-rolling');flip=setInterval(()=>{q('.ft-number').textContent='?';},75);timer=setTimeout(show,duration);}
+function append(){if(refreshPersona()||!last||busy)return;const box=document.querySelector('#send_textarea');if(!box){setStatus('Could not find the SillyTavern message composer.');return;}if(last.key&&last.key!==ahKey()){reset();setStatus('Chat changed. Roll a new ticket.');return;}
+ ahRemember(last);const cue=last.key&&q('#ah-direct').value?' (Director: one short scene beat, one actionable prompt, then pause. Keep any mystery answer hidden until the final guess.)':'';
+ const prior=box.value;box.value=prior+(prior.trim()?'\n\n':'')+last.msg+cue;box.dispatchEvent(new Event('input',{bubbles:true}));box.dispatchEvent(new Event('change',{bubbles:true}));box.focus();box.setSelectionRange(box.value.length,box.value.length);setStatus('Added to your draft. Nothing was sent.');}
 function mount(){if(document.getElementById('fortuna-root'))return;const composer=document.querySelector('#send_textarea');if(!document.body)return;root=document.createElement('div');root.id='fortuna-root';root.dataset.theme='ember';root.innerHTML=`<button type="button" class="ft-toggle" aria-label="Fortuna dice roller" title="Fortuna dice roller" aria-expanded="false" aria-controls="ft-panel"><span class="ft-symbol">☀</span> <span>Fortuna</span> <span class="ft-chevron">⌃</span></button><section id="ft-panel" hidden aria-label="Fortuna dice roller"><header class="ft-header"><span class="ft-mark">✦</span><div><strong>FORTUNA</strong><small class="ft-subtitle">Ember Manuscript</small></div><button type="button" class="ft-close" aria-label="Close Fortuna">×</button></header><div class="ft-controls"><label>Game mode<select id="ft-mode">${Object.entries(modes).map(([k,v])=>option(k,v)).join('')}</select></label><label data-modes="free">Dice<select id="ft-sides">${[4,6,8,10,12,20,40,100].map(n=>option(n,'D'+n)).join('')}</select></label><label data-modes="free">Quantity<input id="ft-count" type="number" min="1" max="10" value="1"></label><label data-modes="free skill">Modifier<input id="ft-mod" type="number" min="-100" max="100" value="0"></label><label data-modes="guesser" class="ft-wide">Inspection<select id="ft-inspection">${Object.entries(inspections).map(([id, check]) => option(id, check.label + " · " + check.stat + " " + (check.modifier >= 0 ? "+" : "") + check.modifier)).join("")}</select></label><label data-modes="skill guesser">Difficulty<input id="ft-dc" type="number" min="1" max="120" value="12"></label><label data-modes="after">Draw<select id="ft-ah-type">${Object.entries(ahTypes).map(([k,v])=>option(k,v)).join('')}</select></label><label id="ft-ah-network" class="ft-wide">Route pool<select id="ft-ah-pool">${Object.entries({public:'Midnight Railway · 40',local:'SPT local · 6',hidden:'Unlisted · 6',all:'All routes · 52'}).map(([k,v])=>option(k,v)).join('')}</select></label><label data-modes="rail"  class="ft-wide">Service<select id="ft-railtype">${Object.entries({mystery:'Mystery ticket',roulette:'Roulette ticket',carriage:'New carriage',encounter:'New encounter',transfer:'Transfer'}).map(([k,v])=>option(k,v)).join('')}</select></label><label data-modes="custom" class="ft-wide">One equally likely outcome per line<textarea id="ft-table" rows="5" maxlength="20000"></textarea></label></div><button class="ft-dice" type="button" aria-label="Roll dice">${faces}</button><div class="ft-result" aria-live="polite">Fortune awaits.</div><button class="ft-roll" type="button">Cast the dice</button><button class="ft-append" type="button" disabled>Insert result into draft</button><div class="ft-status" role="status"></div><details class="ft-options"><summary>Options &amp; presets</summary><label>Visual theme<select id="ft-theme">${Object.entries(themes).map(([k,v])=>option(k,v)).join('')}</select></label><label>Animation<select id="ft-speed"><option value="0">Off</option><option value="500">Quick</option><option value="900">Normal</option><option value="1500">Dramatic</option></select></label><div class="ft-actions"><button class="ft-export" type="button">Export preset</button><label class="ft-import-label">Import preset<input type="file" accept=".json,application/json" class="ft-import"></label></div><small>Manual selection only. No changes to Sola or your card. Rolls are private unless inserted.</small></details></section>`;
  // Mounted on body, avoiding chat layout and custom theme DOM assumptions. Dock position follows composer.
  document.body.append(root);
  const strip=document.createElement('div');
  strip.className='ft-ah-redraw';strip.hidden=true;
- strip.innerHTML='<small>Reroll one</small>'+ahFields.map(k=>'<button type="button" data-field="'+k+'">'+ahLabel(k)+'</button>').join('');
+ strip.innerHTML='<small>Reroll one</small>'+[...ahFields,'personality','twist'].map(k=>'<button type="button" data-field="'+k+'">'+ahLabel(k)+'</button>').join('');
  strip.addEventListener('click',e=>{if(e.target.dataset.field && last?.ticket?.[e.target.dataset.field])roll(e.target.dataset.field);});
  q('.ft-result').after(strip);
- setupSheets();
+ setupSheets();setupOffice();
  const sheet = document.createElement('dialog');
  sheet.id = 'fortuna-sheet';
  sheet.setAttribute('aria-label', 'Fortuna dice roller');
@@ -725,7 +878,7 @@ function mount(){if(document.getElementById('fortuna-root'))return;const compose
  }
 
  q('.ft-toggle').addEventListener('click',()=>toggle(q('#ft-panel').hidden));q('.ft-close').addEventListener('click',()=>toggle(false));q('.ft-roll').addEventListener('click',roll);q('.ft-dice').addEventListener('click',roll);q('.ft-append').addEventListener('click',append);
- root.addEventListener('change',e=>{if(e.target.classList.contains('ft-import'))return;if(busy)return;readControls();renderControls();if(e.target.id!=='ft-theme'&&e.target.id!=='ft-speed')reset();});
+ root.addEventListener('change',e=>{if(e.target.classList.contains('ft-import')||e.target.id==='ah-direct')return;if(busy)return;readControls();renderControls();if(e.target.id!=='ft-theme'&&e.target.id!=='ft-speed')reset();});
  q('.ft-export').addEventListener('click',()=>{readControls();const url=URL.createObjectURL(new Blob([JSON.stringify({format:'fortuna-preset',version:1,...state},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='Fortuna-preset.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
  q('.ft-import').addEventListener('change',async e=>{try{const file=e.target.files[0];if(!file)return;if(file.size>100000)throw Error('Preset is too large.');const data=JSON.parse(await file.text());if(data.format!=='fortuna-preset'||data.version!==1)throw Error('Not a Fortuna v1 preset.');if(busy)throw Error('Wait for the current roll to finish.');state=normalize(data);renderControls();reset();setStatus('Preset imported manually.');}catch(err){setStatus(err.message);}finally{e.target.value='';}});
  function position(){
