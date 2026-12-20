@@ -141,3 +141,45 @@
 #fortuna-root #ah-hold summary{cursor:pointer;padding:6px 0;font-size:13px}
 #fortuna-root #ah-manual label{margin-top:5px}
 #fortuna-root[data-mode=after] .ft-controls>label:has(#ft-mode){grid-column:1/-1}
+
+/* Deep Transit – scoped to this skin */
+#fortuna-root[data-theme="deep"]{--ft-bg:#021020;--ft-panel:#092538;--ft-edge:#36748a;--ft-ink:#eef8fb;--ft-muted:#acd1de;--ft-accent:#81f4ff;--ft-font:"Segoe UI",system-ui,sans-serif;--gold:#f1d499;color-scheme:dark}
+#fortuna-root[data-theme="deep"] #ft-panel{padding:13px 15px;gap:8px;border:1px solid #dbba7f;border-radius:17px 4px;background:radial-gradient(ellipse at top,#12496199,transparent 30%),linear-gradient(150deg,#051f33,#020e1d 52%,#052339);box-shadow:0 12px 32px #000a,inset 0 0 0 3px #021022,inset 0 0 0 4px #937e59,inset 0 0 20px #1fc4ff22;scrollbar-width:thin}
+#fortuna-root[data-theme="deep"] .ft-header{position:relative;text-align:center;padding:3px 0 12px;justify-content:center;border:0}
+#fortuna-root[data-theme="deep"] .ft-header:after{content:"";position:absolute;bottom:1px;width:100%;height:6px;background:center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='280' height='8' fill='none' stroke='%2368e5ee'%3E%3Cpath d='M0 4H96l4-3h18l4 3h158'/%3E%3Cg fill='%23072232'%3E%3Ccircle cx='60' cy='4' r='2'/%3E%3Ccircle cx='141' cy='4' r='3'/%3E%3Ccircle cx='220' cy='4' r='2'/%3E%3C/g%3E%3C/svg%3E");filter:drop-shadow(0 0 3px #0ef)}
+#fortuna-root[data-theme="deep"] .ft-header strong{font:normal clamp(17px,1vw,23px)/1.25 Georgia,serif;letter-spacing:.18em;color:var(--gold);text-shadow:0 0 10px #ffc75040}
+#fortuna-root[data-theme="deep"] .ft-header small{font:10px/1.6 "Segoe UI",sans-serif;letter-spacing:.28em;text-transform:uppercase;color:#c8e5ea}
+#fortuna-root[data-theme="deep"] .ft-mark{position:absolute;left:6px;color:var(--gold);font-size:17px}
+#fortuna-root[data-theme="deep"] .ft-close{position:absolute;right:0;top:1px}
+#fortuna-root[data-theme="deep"] label{font:12px/1.35 "Segoe UI",sans-serif;color:#b8d8e5;letter-spacing:.02em}
+#fortuna-root[data-theme="deep"] :is(select,input:not([type=file]),textarea){background:linear-gradient(100deg,#0a2b42,#051829);border:1px solid #30607b;border-radius:7px 2px;color:var(--ft-ink);min-height:34px;padding:6px 9px;font:14px/1.35 "Segoe UI",sans-serif;width:100%}
+#fortuna-root[data-theme="deep"] select{appearance:none;background:linear-gradient(45deg,transparent 50%,var(--gold) 50%) right 15px center/5px 5px no-repeat,linear-gradient(135deg,var(--gold) 50%,transparent 50%) right 10px center/5px 5px no-repeat,linear-gradient(105deg,#0b3149,#051829);padding-right:24px;text-overflow:ellipsis}
+#fortuna-root[data-theme="deep"] select:hover{border-color:#80e0ee}
+#fortuna-root[data-theme="deep"] .ah-tabs{gap:4px;grid-template-columns:.84fr 1.34fr 1fr}
+#fortuna-root[data-theme="deep"] .ah-tabs button,#fortuna-root[data-theme="deep"] #ah-locks button{background:#071e32;border-color:#376181;font:600 12px/1.15 "Segoe UI",sans-serif;min-height:36px;border-radius:8px 2px}
+#fortuna-root[data-theme="deep"] .ah-tabs button[aria-pressed=true],#fortuna-root[data-theme="deep"] #ah-locks button[aria-pressed=true]{background:linear-gradient(#045c73,#037d91);text-decoration:none;border:1px solid #70ffff;box-shadow:inset 0 0 9px #30faff60,0 0 8px #00daf540;color:white}
+#fortuna-root[data-theme="deep"] #ah-hold{order:5}
+#fortuna-root[data-theme="deep"] #ah-hold summary,#fortuna-root[data-theme="deep"] .ft-options summary{font:13px/1.3 "Segoe UI",sans-serif;color:#ebd5ab;margin:0;padding:3px 0}
+#fortuna-root[data-theme="deep"] summary::marker{color:#69deed}
+#fortuna-root[data-theme="deep"] .ft-dice{width:89px;height:89px;position:relative;filter:drop-shadow(0 0 6px #0cb5ff85)}
+#fortuna-root[data-theme="deep"] .ft-dice:before,#fortuna-root[data-theme="deep"] .ft-dice:after{content:"";position:absolute;top:50%;height:5px;width:min(70px,15vw);border-top:1px solid #bd945c;border-bottom:1px solid #a28a5c;transform:skewX(40deg);left:104%}
+#fortuna-root[data-theme="deep"] .ft-dice:before{left:auto;right:104%;transform:skewX(-40deg)}
+#fortuna-root[data-theme="deep"] .ft-orbit{stroke:#96eeff;opacity:.45}
+#fortuna-root[data-theme="deep"] .ft-die-body{fill:url(#ft-ocean);stroke:#c1ffff;stroke-width:2}
+#fortuna-root[data-theme="deep"] .ft-facet{stroke:#84fbff;stroke-width:1.7;opacity:1}
+#fortuna-root .ft-crystal{display:none}
+#fortuna-root[data-theme="deep"] .ft-crystal{display:inline}
+#fortuna-root[data-theme="deep"] .ft-number{font:700 30px Georgia,serif;fill:#ffdf9f;paint-order:stroke;stroke:#071626;stroke-width:2px}
+#fortuna-root[data-theme="deep"] .ft-result{background:#021326;border:1px solid #23516b;color:#e4f2f8;line-height:1.5;font-size:14px;padding:9px 11px}
+#fortuna-root[data-theme="deep"] .ft-roll{font:600 18px/1.2 Georgia,serif;letter-spacing:.03em;border:1px solid #8bfaff;color:white;background:linear-gradient(#09879c,#004b67 55%,#066c85);box-shadow:0 0 9px #00eafa44,inset 0 0 7px #0ae6ff99,inset 0 0 0 3px #044b5a,inset 0 0 0 4px #5cdeeb99;min-height:43px;border-radius:13px 3px}
+#fortuna-root[data-theme="deep"] .ft-roll:before,#fortuna-root[data-theme="deep"] .ft-roll:after{content:"✦";font-size:12px;color:#ffe2a7;margin:0 7px}
+#fortuna-root[data-theme="deep"] .ft-append{background:#081b2b;border:1px solid #b49769;color:var(--gold);font-size:13px}
+#fortuna-root[data-theme="deep"] .ft-toggle{border:1px solid #d8b270;background:radial-gradient(#0c5768,#04182b);border-radius:50%;text-shadow:0 0 8px cyan}
+#fortuna-root[data-theme="deep"] .ft-options{border-color:#2b5064;padding-top:4px}
+#fortuna-root[data-theme="deep"] #ft-sheet-check{display:grid;gap:5px}
+#fortuna-root[data-theme="deep"] .ft-number.ft-long{font-size:13px}
+#fortuna-root[data-theme="deep"] #ft-panel select{appearance:none;background:linear-gradient(45deg,transparent 50%,var(--gold) 50%) right 15px center/5px 5px no-repeat,linear-gradient(135deg,var(--gold) 50%,transparent 50%) right 10px center/5px 5px no-repeat,linear-gradient(105deg,#0b3149,#051829);padding-right:24px}
+#fortuna-root[data-theme="deep"] #ft-panel .ft-result{text-align:left}
+#fortuna-root[data-theme="deep"] .ft-append:disabled{opacity:.7}
+#fortuna-root[data-theme="deep"] .ft-dice:before,#fortuna-root[data-theme="deep"] .ft-dice:after{width:52px}
+#fortuna-root[data-theme="deep"] .ft-options summary{font-size:12px}

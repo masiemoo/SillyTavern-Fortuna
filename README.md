@@ -1,9 +1,6 @@
-# Fortuna 0.4.0 • After Hours 4
+# Fortuna 0.4.1 • Deep Transit
 
-## Install
-Back up your old Fortuna folder outside the extensions directory. Stop SillyTavern. Extract Fortuna_v0.4.0.zip into the same parent as before, typically SillyTavern/data/default-user/extensions/. Check for Fortuna/manifest.json directly inside Fortuna. Restart and hard-refresh the browser. To revert, restore the backup with the server stopped. Existing persona sheet storage is unchanged.
-
-Import After Hours 4.json as a new SillyTavern character. Accept and link SPT - Ticket Office 4 Lines. Keep older railway lorebooks inactive for this chat. Start a new chat with your adult persona. If you need a sheet, paste the corresponding optional text file into Fortuna > Persona sheet, preview and save. Never import a character as a dice preset.
+Back up Fortuna outside the extensions directory. Stop SillyTavern, replace the existing Fortuna folder with this folder and verify Fortuna/manifest.json. Restart and hard refresh. Deep Transit is the startup theme. Choose any other style from Options & presets > Visual theme. Restoring older presets can also switch the skin. No persona or card reimport is needed. This package only styles Fortuna. Restore your previous folder to roll back.
 
 ## Tonight’s first ride
 1. Open Fortuna from the wand menu. Select After Hours > Tickets > Mystery. For shorter turns choose Director · short scenes under Narration. This adds a direction to each inserted draft. It does not enable or control another extension.

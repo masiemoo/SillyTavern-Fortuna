@@ -1,7 +1,7 @@
 /* Fortuna 0.1: self-contained manual dice companion. No network or chat hooks. */
 (() => {
 'use strict';
-const themes = {ember:'Ember Manuscript',rail:'Midnight Railway',love:'The Love Club',rapture:'Neo-Rapture',blood:'Blood Moon',studio:'Velvet Broadcast',minimal:'Minimal'};
+const themes = {deep:'Deep Transit',ember:'Ember Manuscript',rail:'Midnight Railway',love:'The Love Club',rapture:'Neo-Rapture',blood:'Blood Moon',studio:'Velvet Broadcast',minimal:'Minimal'};
 const modes = {free:'Free roll',fate:'Fate',rail:'Midnight Railway',after:'After Hours',oracle:'Oracle',guesser:'Guesser inspection',skill:'Skill check',custom:'Custom table'};
 const inspections = {
  aura: { label: 'Mana resonance', stat: 'INT', modifier: 3 },
@@ -680,12 +680,12 @@ function die(n) { // rejection sampling: uniform for any supported face count
  return a[0]%n+1;
 }
 const option = (x,y) => `<option value="${esc(x)}">${esc(y)}</option>`;
-function settings() {return {theme:'ember',mode:'free',ahType:'full',ahPool:'public',sides:20,count:1,modifier:0,dc:12,inspection:'aura',railType:'roulette',table:'A stranger arrives\nAn unexpected opportunity\nA minor complication\nA useful discovery\nAn unsettling coincidence\nAn unexpected obstacle',speed:900};}
+function settings() {return {theme:'deep',mode:'free',ahType:'full',ahPool:'public',sides:20,count:1,modifier:0,dc:12,inspection:'aura',railType:'roulette',table:'A stranger arrives\nAn unexpected opportunity\nA minor complication\nA useful discovery\nAn unsettling coincidence\nAn unexpected obstacle',speed:900};}
 function normalize(x) { const d=settings(); if(!x||typeof x!=='object')return d; return {ahType:(x.ahType==='check'||Object.hasOwn(labels,x.ahType))?x.ahType:d.ahType,ahPool:Object.hasOwn(ahPools,x.ahPool)?x.ahPool:d.ahPool,theme:Object.hasOwn(themes,x.theme)?x.theme:d.theme,mode:Object.hasOwn(modes,x.mode)?x.mode:d.mode,sides:[4,6,8,10,12,20,40,100].includes(+x.sides)?+x.sides:20,count:int(x.count,1,10,1),modifier:int(x.modifier,-100,100,0),dc:int(x.dc,1,120,12),inspection:Object.hasOwn(inspections,x.inspection)?x.inspection:d.inspection,railType:['mystery','roulette','carriage','encounter','transfer'].includes(x.railType)?x.railType:d.railType,table:typeof x.table==='string'?x.table.slice(0,20000):d.table,speed:[0,500,900,1500].includes(+x.speed)?+x.speed:900};}
 // No settings restoration or card-dependent selection: each page starts at default.
 let state=settings(), last=null, busy=false, timer=null, flip=null;
-const symbols={studio:'✦',ember:'☀',rail:'✦',love:'♡',rapture:'◇',blood:'☾',minimal:'·'};
-const faces=`<svg viewBox="0 0 160 160" aria-hidden="true"><g class="ft-orbit"><circle cx="80" cy="80" r="76"/><circle cx="80" cy="80" r="68" stroke-dasharray="1 6"/><path d="M80 2v10M80 148v10M2 80h10M148 80h10"/></g><g class="ft-poly"><path class="ft-die-body" d="M80 15 136 48 136 112 80 145 24 112 24 48Z"/><path class="ft-facet" d="M80 15 44 54 116 54Z M44 54 116 54 80 126Z M24 48 44 54 24 112 80 126 136 112 116 54 136 48 M80 126V145"/><text class="ft-number" x="80" y="91" text-anchor="middle">?</text></g></svg>`;
+const symbols={deep:'✧',studio:'✦',ember:'☀',rail:'✦',love:'♡',rapture:'◇',blood:'☾',minimal:'·'};
+const faces=`<svg viewBox="0 0 160 160" aria-hidden="true"><defs><radialGradient id="ft-ocean" cx=".32" cy=".17" r=".88"><stop stop-color="#3dffff"/><stop offset=".4" stop-color="#006fbb"/><stop offset=".74" stop-color="#002555"/><stop offset="1" stop-color="#0ad4ff"/></radialGradient></defs><g class="ft-orbit"><circle cx="80" cy="80" r="76"/><circle cx="80" cy="80" r="68" stroke-dasharray="1 6"/><path d="M80 2v10M80 148v10M2 80h10M148 80h10"/></g><g class="ft-poly"><path class="ft-die-body" d="M80 15 136 48 136 112 80 145 24 112 24 48Z"/><g class="ft-crystal"><path fill="#80fbff99" d="M24 48 80 15 44 54ZM80 126 136 112 80 145Z"/><path fill="#003165aa" d="M80 15 136 48 116 54ZM24 48 24 112 44 54Z"/><path fill="#011834db" d="M44 54H116L80 126Z"/><path stroke="#bdffff" stroke-width="1.4" fill="none" d="M24 48 80 145 136 48 M24 112 80 15 136 112"/><path fill="#fff" d="M44 40l2 12 12 2-12 2-2 12-2-12-12-2 12-2Z"/></g><path class="ft-facet" d="M80 15 44 54 116 54Z M44 54 116 54 80 126Z M24 48 44 54 24 112 80 126 136 112 116 54 136 48 M80 126V145"/><text class="ft-number" x="80" y="91" text-anchor="middle">?</text></g></svg>`;
 let root;
 let personaModule;
 import('/scripts/personas.js').then(module => { personaModule = module; }).catch(() => {});
@@ -820,7 +820,7 @@ function roll(only){if(last?.key&&last.key!==ahKey()){reset();return;}if(typeof 
  const redraw=q('.ft-ah-redraw');
  redraw.hidden=!r.ticket||r.rolls.length<2;
  for(const button of redraw.querySelectorAll('button'))button.hidden=!r.ticket?.[button.dataset.field];
- q('.ft-number').textContent=r.ticket?r.rolls[0]:r.rolls.join('·')||'✦';q('.ft-result').scrollTop=0;q('.ft-result').textContent=r.title+'\n'+r.detail;lock(false);setStatus('Private until you choose to insert the result.');};const duration=isCheck()||matchMedia('(prefers-reduced-motion: reduce)').matches?0:state.speed;if(!duration){show();return;}q('.ft-dice').classList.add('ft-rolling');flip=setInterval(()=>{q('.ft-number').textContent='?';},75);timer=setTimeout(show,duration);}
+ q('.ft-number').textContent=r.ticket?r.rolls[0]:r.rolls.join('·')||'✦';q('.ft-number').classList.toggle('ft-long',q('.ft-number').textContent.length>3);q('.ft-result').scrollTop=0;q('.ft-result').textContent=r.title+'\n'+r.detail;lock(false);setStatus('Private until you choose to insert the result.');};const duration=isCheck()||matchMedia('(prefers-reduced-motion: reduce)').matches?0:state.speed;if(!duration){show();return;}q('.ft-dice').classList.add('ft-rolling');flip=setInterval(()=>{q('.ft-number').textContent='?';},75);timer=setTimeout(show,duration);}
 function append(){if(refreshPersona()||!last||busy)return;const box=document.querySelector('#send_textarea');if(!box){setStatus('Could not find the SillyTavern message composer.');return;}if(last.key&&last.key!==ahKey()){reset();setStatus('Chat changed. Roll a new ticket.');return;}
  ahRemember(last);const cue=last.key&&q('#ah-direct').value?' (Director: one short scene beat, one actionable prompt, then pause. Keep any mystery answer hidden until the final guess.)':'';
  const prior=box.value;box.value=prior+(prior.trim()?'\n\n':'')+last.msg+cue;box.dispatchEvent(new Event('input',{bubbles:true}));box.dispatchEvent(new Event('change',{bubbles:true}));box.focus();box.setSelectionRange(box.value.length,box.value.length);setStatus('Added to your draft. Nothing was sent.');}
@@ -902,7 +902,7 @@ function mount(){if(document.getElementById('fortuna-root'))return;const compose
    root.style.setProperty('--ft-bottom', `${Math.max(0, innerHeight - dockY)}px`);
    root.style.setProperty('--ft-maxh', `${Math.max(48, dockY - top - 8)}px`);
    root.style.setProperty('--ft-width', `${width - 12}px`);
-   root.style.setProperty('--ft-panel-width', compact ? '360px' : `${gutter >= 228 ? Math.min(276, gutter) : 242}px`);
+   root.style.setProperty('--ft-panel-width', compact ? '360px' : `${gutter >= 228 ? Math.min(state.theme==='deep'?342:276, gutter) : 242}px`);
 
  }
  window.addEventListener('resize',position);window.addEventListener('scroll',position,{passive:true});window.visualViewport?.addEventListener('resize',position);window.visualViewport?.addEventListener('scroll',position);if(window.ResizeObserver&&composer)new ResizeObserver(position).observe(composer);setInterval(position,1000);position();renderControls();
